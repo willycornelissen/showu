@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShowU — Screen &amp; Face Recorder</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Hidden off-DOM-visible video elements (kept rendered at 1px so Chromium keeps decoding frames) -->
+  <video id="screen-video" autoplay playsinline muted></video>
+  <video id="cam-video" autoplay playsinline muted></video>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <span class="brand-lens"></span>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">ShowU</span>
+          <span class="brand-tag">Screen &amp; Face Recorder</span>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div id="status-pill" class="status-pill status-idle">
+          <span class="status-dot"></span>
+          <span id="status-text">Ready</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btn-output-dir" class="dir-chip" title="Change save folder">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+          </svg>
+          <span>Saves to:</span>
+          <strong id="output-dir-label">Desktop</strong>
+        </button>
+      </div>
+    </header>
+
+    <main class="studio-layout">
+      <!-- Stage Column -->
+      <section class="stage-column">
+        <div class="stage-viewport">
+          <canvas id="preview-canvas" width="1280" height="720"></canvas>
+
+          <div id="empty-screen-overlay" class="empty-overlay">
+            <div class="empty-card">
+              <div class="empty-icon">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="2" y="3" width="20" height="14" rx="2" />
+                  <path d="M8 21h8M12 17v4" />
+                </svg>
+              </div>
+              <h2>Choose what to record</h2>
+              <p>Pick a monitor or application window. Your circular face bubble stays layered on top and can be dragged anywhere.</p>
+              <button id="btn-choose-screen-hero" class="btn btn-primary">Choose Screen or Window</button>
+            </div>
+          </div>
+
+          <div id="drag-hint" class="drag-hint">Drag face bubble to reposition</div>
+
+          <div id="countdown-overlay" class="countdown-overlay hidden">
+            <div class="countdown-circle">
+              <span id="countdown-number">3</span>
+            </div>
+            <button id="btn-cancel-countdown" class="btn btn-ghost btn-sm">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Bottom Transport Dock -->
+        <div class="transport-dock">
+          <div id="dock-idle" class="dock-group">
+            <div class="dock-quick-toggles">
+              <button id="btn-quick-cam" class="pill-toggle active" title="Toggle face bubble">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M23 7l-7 5 7 5V7z" />
+                  <rect x="1" y="5" width="15" height="14" rx="2" />
+                </svg>
+                <span>Cam On</span>
+              </button>
+              <button id="btn-quick-mic" class="pill-toggle active" title="Toggle microphone">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" y1="19" x2="12" y2="23" />
+                  <line x1="8" y1="23" x2="16" y2="23" />
+                </svg>
+                <span>Mic On</span>
+              </button>
+            </div>
+
+            <button id="btn-start-recording" class="btn btn-record">
+              <span class="rec-dot-btn"></span>
+              <span>Start Recording</span>
+            </button>
+          </div>
+
+          <div id="dock-recording" class="dock-group hidden">
+            <div class="rec-timer-badge">
+              <span id="rec-live-dot" class="live-dot"></span>
+              <span id="rec-timer" class="rec-timer">00:00</span>
+            </div>
+
+            <div class="dock-actions">
+              <button id="btn-live-cam" class="btn btn-secondary btn-sm" title="Toggle face bubble live">Cam</button>
+              <button id="btn-live-mic" class="btn btn-secondary btn-sm" title="Mute / unmute mic live">Mic</button>
+              <button id="btn-pause-resume" class="btn btn-secondary">Pause</button>
+              <button id="btn-stop-save" class="btn btn-danger">Stop &amp; Save MP4</button>
+              <button id="btn-discard" class="btn btn-ghost btn-sm" title="Discard recording">Discard</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings Sidebar -->
+      <aside class="sidebar">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Screen Source</h3>
+            <span id="screen-status-badge" class="badge badge-muted">Not selected</span>
+          </div>
+          <div class="panel-body">
+            <p id="screen-resolution-info" class="muted-text">No display or window active yet.</p>
+            <button id="btn-select-screen" class="btn btn-secondary btn-full">Select / Change Screen</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Face Bubble</h3>
+            <label class="switch">
+              <input id="chk-cam-enabled" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="panel-body" id="cam-settings-body">
+            <div class="field">
+              <label for="select-cam">Camera</label>
+              <select id="select-cam" class="select"></select>
+              <div id="cam-message" class="field-hint hidden"></div>
+            </div>
+
+            <div class="field">
+              <label>Bubble Size</label>
+              <div class="segmented" data-group="bubble-size">
+                <button class="seg-btn" data-size="S">S</button>
+                <button class="seg-btn active" data-size="M">M</button>
+                <button class="seg-btn" data-size="L">L</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Corner Position</label>
+              <div class="corner-grid">
+                <button class="corner-btn" data-corner="tl" title="Top Left">TL</button>
+                <button class="corner-btn" data-corner="tr" title="Top Right">TR</button>
+                <button class="corner-btn active" data-corner="bl" title="Bottom Left">BL</button>
+                <button class="corner-btn" data-corner="br" title="Bottom Right">BR</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Border Ring</label>
+              <div class="segmented" data-group="ring-style">
+                <button class="seg-btn active" data-ring="white">White</button>
+                <button class="seg-btn" data-ring="violet">Violet</button>
+                <button class="seg-btn" data-ring="none">None</button>
+              </div>
+            </div>
+
+            <div class="row-between">
+              <span class="label-inline">Mirror Webcam</span>
+              <label class="switch">
+                <input id="chk-cam-mirror" type="checkbox" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Microphone</h3>
+            <label class="switch">
+              <input id="chk-mic-enabled" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="panel-body">
+            <div class="field">
+              <label for="select-mic">Input Device</label>
+              <select id="select-mic" class="select"></select>
+              <div id="mic-message" class="field-hint hidden"></div>
+            </div>
+            <div class="meter-wrap" title="Live microphone level">
+              <div id="mic-meter-fill" class="meter-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Video Output</h3>
+            <span class="badge badge-indigo">MP4 (H.264)</span>
+          </div>
+          <div class="panel-body">
+            <div class="field-row">
+              <div class="field">
+                <label for="select-quality">Resolution</label>
+                <select id="select-quality" class="select">
+                  <option value="1080p" selected>1080p (Crisp)</option>
+                  <option value="native">Native</option>
+                  <option value="720p">720p (Compact)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="select-fps">Frame Rate</label>
+                <select id="select-fps" class="select">
+                  <option value="30" selected>30 fps</option>
+                  <option value="60">60 fps</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row-between">
+              <span class="label-inline">Minimize on Record</span>
+              <label class="switch">
+                <input id="chk-minimize" type="checkbox" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="row-between">
+              <span class="label-inline">3s Countdown</span>
+              <label class="switch">
+                <input id="chk-countdown" type="checkbox" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Fallback Source Picker Modal (for multi-source X11 environments) -->
+  <div id="modal-source-picker" class="modal-backdrop hidden">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3>Choose Screen or Window</h3>
+        <button id="btn-close-source-picker" class="btn-icon" aria-label="Close">&times;</button>
+      </div>
+      <div id="source-grid" class="source-grid"></div>
+    </div>
+  </div>
+
+  <!-- Exporting MP4 Modal -->
+  <div id="modal-exporting" class="modal-backdrop hidden">
+    <div class="modal modal-compact">
+      <div class="spinner"></div>
+      <h3>Saving MP4 to Desktop</h3>
+      <p class="muted-text">Encoding universal H.264 + AAC video with faststart...</p>
+      <div class="progress-track">
+        <div id="export-progress-bar" class="progress-bar"></div>
+      </div>
+      <div id="export-progress-text" class="progress-label">0%</div>
+    </div>
+  </div>
+
+  <!-- Saved MP4 Success Modal -->
+  <div id="modal-saved" class="modal-backdrop hidden">
+    <div class="modal modal-wide">
+      <div class="saved-header">
+        <div class="saved-check">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        </div>
+        <div>
+          <h3>Recording Saved!</h3>
+          <p id="saved-path-text" class="muted-text"></p>
+        </div>
+      </div>
+
+      <div class="saved-meta">
+        <span id="saved-filename" class="badge badge-indigo"></span>
+        <span id="saved-size" class="badge badge-muted"></span>
+        <span id="saved-duration" class="badge badge-muted"></span>
+      </div>
+
+      <video id="saved-preview" class="saved-video" controls></video>
+
+      <div class="modal-actions">
+        <button id="btn-open-video" class="btn btn-primary">Open Video</button>
+        <button id="btn-show-folder" class="btn btn-secondary">Show on Desktop</button>
+        <button id="btn-copy-path" class="btn btn-secondary">Copy Path</button>
+        <button id="btn-record-another" class="btn btn-ghost">Record Another</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="../compositor-math.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

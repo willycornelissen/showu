@@ -1,0 +1,19 @@
+{
+  "name": "showu",
+  "version": "1.0.0",
+  "description": "Loom-like desktop screen recorder with circular webcam face bubble and MP4 export to Desktop",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/run-tests.js",
+    "smoke": "SHOWU_SMOKE_TEST=1 electron ."
+  },
+  "keywords": [
+    "screen-recorder",
+    "webcam",
+    "mp4",
+    "electron",
+    "loom"
+  ],
+  "license": "MIT"
+}
