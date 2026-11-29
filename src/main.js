@@ -23,8 +23,10 @@ const { createStateIconPng } = require('./icons');
 const { buildOutputPath, resolveDesktopDir } = require('./output-paths');
 const pkg = require('../package.json');
 
-app.commandLine.appendSwitch('enable-features', 'WebRTCPipeWireCapturer');
-app.commandLine.appendSwitch('ozone-platform-hint', 'auto');
+if (process.platform === 'linux') {
+  app.commandLine.appendSwitch('enable-features', 'WebRTCPipeWireCapturer');
+  app.commandLine.appendSwitch('ozone-platform-hint', 'auto');
+}
 
 const IS_SMOKE_TEST = process.env.SHOWU_SMOKE_TEST === '1';
 const ALLOWED_MEDIA_PERMISSIONS = new Set([

@@ -5,6 +5,24 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 /**
+ * Resolve the FFmpeg binary path, preferring bundled ffmpeg-static (unpacked from ASAR when packaged)
+ * and falling back to the system `ffmpeg` on PATH.
+ */
+function resolveFfmpegPath() {
+  try {
+    const staticPath = require('ffmpeg-static');
+    if (staticPath) {
+      const unpacked = staticPath.replace('app.asar', 'app.asar.unpacked');
+      if (fs.existsSync(unpacked)) return unpacked;
+      if (fs.existsSync(staticPath)) return staticPath;
+    }
+  } catch {
+    // ffmpeg-static optional; fall back to system ffmpeg
+  }
+  return 'ffmpeg';
+}
+
+/**
  * Convert a recorded WebM file into a universally playable H.264 + AAC MP4 file.
  */
 function exportWebmToMp4({
@@ -14,7 +32,7 @@ function exportWebmToMp4({
   hasAudio = true,
   durationSec = 0,
   onProgress,
-  ffmpegPath = 'ffmpeg',
+  ffmpegPath = resolveFfmpegPath(),
 }) {
   return new Promise((resolve, reject) => {
     const safeFps = Math.max(15, Math.min(60, Math.round(Number(fps) || 30)));

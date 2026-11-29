@@ -24,3 +24,12 @@ npm start
 npm test   # Unit tests + real FFmpeg WebM-to-MP4 integration tests
 npm run smoke  # Electron launch & preload/MediaRecorder smoke test
 ```
+
+## Build Executables
+
+```bash
+npm run dist:linux  # Generates .AppImage and .deb in dist/
+npm run dist:win    # Generates Windows .exe (NSIS installer + portable) in dist/
+```
+
+> **Note:** `ffmpeg-static` downloads the binary for the host OS during `npm install`. To bundle `ffmpeg.exe` inside the Windows build, run `npm install` and `npm run dist:win` on Windows (or in a Windows CI runner). Cross-building Windows installers from Linux also requires `wine` for icon/resource editing.
